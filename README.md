@@ -8,7 +8,7 @@
 
 ## Play
 
-Open `game/index.html` in a desktop browser — no build step, no network requests, no libraries. Pure hand-written Canvas 2D and synthesised WebAudio sound.
+Serve it first — `node serve.ts`, then open http://localhost:8080 — no build step, no network requests, no libraries. Pure hand-written Canvas 2D and synthesised WebAudio sound. (Opening the file directly does not work: ES modules need HTTP.)
 
 | Key | Action |
 | --- | --- |

@@ -26,6 +26,17 @@ const MAX_SHOTS = 4;
 /** This entry's own pre-flight checks; returns every problem found, else []. */
 function bromoChecks(): string[] {
   const problems: string[] = [];
+  // LICENSE must be plain MIT text GitHub recognises: no SPDX header line,
+  // and the copyright in the entrant's name, not the kit template's.
+  const licensePath = join(here, 'LICENSE');
+  if (!existsSync(licensePath)) {
+    problems.push('LICENSE is missing');
+  } else {
+    const license = readFileSync(licensePath, 'utf8');
+    if (!license.startsWith('MIT License')) problems.push('LICENSE does not start with the MIT title (GitHub may not recognise it)');
+    if (license.includes('SPDX-License-Identifier')) problems.push('LICENSE still carries an SPDX header line');
+    if (!license.includes('lixiong8703')) problems.push('LICENSE copyright is not in the entrant name');
+  }
   if (!existsSync(join(GAME, 'index.html'))) problems.push('game/index.html is missing');
   const srcDir = join(GAME, 'src');
   if (!existsSync(srcDir)) {
@@ -36,6 +47,18 @@ function bromoChecks(): string[] {
     for (const name of wanted) {
       if (!srcFiles.includes(name)) problems.push(`game/src/${name} is missing`);
     }
+  }
+  // The restart rules (throw-in / corner / goal kick) must be present in
+  // ball.js: a ball that leaves the field is a restart, never a bounce.
+  const ballPath = join(GAME, 'src', 'ball.js');
+  if (!existsSync(ballPath)) {
+    problems.push('game/src/ball.js is missing');
+  } else {
+    const ballSrc = readFileSync(ballPath, 'utf8');
+    for (const rule of ['throwin', 'corner', 'goalkick']) {
+      if (!ballSrc.includes(`'${rule}'`)) problems.push(`game/src/ball.js is missing the ${rule} rule`);
+    }
+    if (ballSrc.includes('Bounce off the touchlines')) problems.push('game/src/ball.js still bounces the ball off the lines');
   }
   if (!existsSync(SHOTS)) {
     problems.push('screenshots/ is missing');

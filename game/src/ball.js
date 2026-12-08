@@ -1,5 +1,6 @@
 // The ball: position, velocity, lift (z) for shots that rise, a motion trail, and
-// the rules for a goal — crossing a goal line inside the mouth, past the posts.
+// the rules for a goal — crossing a goal line inside the mouth, past the posts —
+// plus the restarts when it leaves the field: throw-in, corner and goal kick.
 
 import { BALL, GOAL, PITCH, clamp } from './config.js';
 
@@ -31,7 +32,16 @@ export function kickBall(ball, x, y, tx, ty, speed, lift) {
   ball.owner = null;
 }
 
-/** Advance the ball one fixed step; returns 'home' | 'away' | null when a goal is scored. */
+/** The team that did not touch the ball last (null counts as nobody: home takes it). */
+function otherTeam(lastTouch) {
+  return lastTouch === 'home' ? 'away' : 'home';
+}
+
+/**
+ * Advance the ball one fixed step. Returns 'home' | 'away' when a goal is
+ * scored, a restart object ({ restart: 'throwin' | 'corner' | 'goalkick',
+ * team, x, y }) when the ball leaves the field, else null.
+ */
 export function updateBall(ball, dt) {
   if (ball.owner) return null;
   ball.x += ball.vx * dt;
@@ -51,18 +61,43 @@ export function updateBall(ball, dt) {
   }
   ball.trail.unshift({ x: ball.x, y: ball.y });
   if (ball.trail.length > 10) ball.trail.pop();
-  // Bounce off the touchlines and the goal-line outside the mouth.
+  // A goal: the whole ball crosses the line inside the mouth (centre past the
+  // line by one ball radius). Home attacks the right goal, Tide the left.
   const cy = PITCH.y + PITCH.h / 2;
   const inMouth = Math.abs(ball.y - cy) < GOAL.mouth / 2;
-  if (ball.y < PITCH.y + BALL.radius) { ball.y = PITCH.y + BALL.radius; ball.vy = Math.abs(ball.vy); }
-  if (ball.y > PITCH.y + PITCH.h - BALL.radius) { ball.y = PITCH.y + PITCH.h - BALL.radius; ball.vy = -Math.abs(ball.vy); }
-  if (!inMouth) {
-    if (ball.x < PITCH.x + BALL.radius) { ball.x = PITCH.x + BALL.radius; ball.vx = Math.abs(ball.vx); }
-    if (ball.x > PITCH.x + PITCH.w - BALL.radius) { ball.x = PITCH.x + PITCH.w - BALL.radius; ball.vx = -Math.abs(ball.vx); }
+  if (inMouth && ball.x < PITCH.x - BALL.radius) return 'away';
+  if (inMouth && ball.x > PITCH.x + PITCH.w + BALL.radius) return 'home';
+  // Out over a touchline: a throw-in to the team that did not touch it last.
+  // The restart spot is the crossing point, kept ten pixels inside the corners.
+  if (ball.y < PITCH.y) return { restart: 'throwin', team: otherTeam(ball.lastTouch), x: clamp(ball.x, PITCH.x + 10, PITCH.x + PITCH.w - 10), y: PITCH.y };
+  if (ball.y > PITCH.y + PITCH.h) return { restart: 'throwin', team: otherTeam(ball.lastTouch), x: clamp(ball.x, PITCH.x + 10, PITCH.x + PITCH.w - 10), y: PITCH.y + PITCH.h };
+  // Out over a goal line outside the mouth: a corner when a defender touched it
+  // last, a goal kick when the attacker did. Either way the restart goes to the
+  // team that did not touch it last; the spot is fixed (corner arc / six-yard).
+  // The line only counts once the whole ball is past it, so a goal (checked
+  // above) is never pre-empted by the restart. A ball that stalls half over
+  // the line is settled by where it stopped: in the mouth it is a goal.
+  const speedNow = Math.hypot(ball.vx, ball.vy);
+  if (ball.x < PITCH.x - BALL.radius) {
+    const cornerY = ball.y < cy ? PITCH.y : PITCH.y + PITCH.h;
+    if (ball.lastTouch === 'home') return { restart: 'corner', team: 'away', x: PITCH.x, y: cornerY };
+    return { restart: 'goalkick', team: 'home', x: PITCH.x + 70, y: cy };
   }
-  // A goal: the whole ball crosses the line inside the mouth.
-  if (inMouth && ball.x < PITCH.x - 4) return 'away';
-  if (inMouth && ball.x > PITCH.x + PITCH.w + 4) return 'home';
+  if (ball.x > PITCH.x + PITCH.w + BALL.radius) {
+    const cornerY = ball.y < cy ? PITCH.y : PITCH.y + PITCH.h;
+    if (ball.lastTouch === 'away') return { restart: 'corner', team: 'home', x: PITCH.x + PITCH.w, y: cornerY };
+    return { restart: 'goalkick', team: 'away', x: PITCH.x + PITCH.w - 70, y: cy };
+  }
+  if (speedNow < 5 && (ball.x < PITCH.x || ball.x > PITCH.x + PITCH.w)) {
+    if (inMouth) return ball.x > PITCH.x + PITCH.w / 2 ? 'home' : 'away';
+    const cornerY = ball.y < cy ? PITCH.y : PITCH.y + PITCH.h;
+    if (ball.x < PITCH.x) {
+      if (ball.lastTouch === 'home') return { restart: 'corner', team: 'away', x: PITCH.x, y: cornerY };
+      return { restart: 'goalkick', team: 'home', x: PITCH.x + 70, y: cy };
+    }
+    if (ball.lastTouch === 'away') return { restart: 'corner', team: 'home', x: PITCH.x + PITCH.w, y: cornerY };
+    return { restart: 'goalkick', team: 'away', x: PITCH.x + PITCH.w - 70, y: cy };
+  }
   return null;
 }
 
@@ -99,7 +134,7 @@ export function drawBall(ctx, ball) {
   ctx.arc(ball.x, ball.y - lift, r, 0, Math.PI * 2);
   ctx.fill();
   ctx.strokeStyle = '#222222';
-  ctx.lineWidth = 1.5;
+  ctx.lineWidth = 2;
   ctx.stroke();
   ctx.fillStyle = '#222222';
   ctx.beginPath();

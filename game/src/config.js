@@ -31,7 +31,7 @@ export const PLAYER = {
 };
 
 export const BALL = {
-  radius: 9,
+  radius: 13,
   friction: 0.985,
   passSpeed: 620,
   shotSpeed: 880,
@@ -56,7 +56,7 @@ export const PALETTE = {
   text: '#f4f6f8',
   muted: '#aab4c4',
   banner: '#f2b705',
-  floodlight: 'rgba(255, 214, 130, 0.55)',
+  floodlight: 'rgba(255, 214, 130, 0.70)',
   duskSky: '#2b1e3a',
 };
 

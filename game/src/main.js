@@ -215,6 +215,45 @@ function onGoal(scoringTeam) {
   announce(`Goal! Ember ${state.score.home}, Tide ${state.score.away}.`);
 }
 
+/** Restart after a throw-in, corner or goal kick: fixed spot, nearest taker. */
+function doRestart(event) {
+  const team = state.teams[event.team];
+  let taker = null;
+  if (event.restart === 'goalkick') {
+    taker = team.find((p) => p.role === 'GK');
+  } else {
+    let bestD = Infinity;
+    for (const p of team) {
+      if (p.role === 'GK') continue;
+      const d = dist(p.x, p.y, event.x, event.y);
+      if (d < bestD) {
+        bestD = d;
+        taker = p;
+      }
+    }
+  }
+  if (!taker) taker = team[3];
+  taker.x = event.x;
+  taker.y = event.y;
+  taker.vx = 0;
+  taker.vy = 0;
+  taker.targetX = null;
+  taker.targetY = null;
+  const ball = state.ball;
+  ball.vx = 0;
+  ball.vy = 0;
+  ball.vz = 0;
+  ball.z = 0;
+  ball.trail = [];
+  ball.owner = taker;
+  ball.lastTouch = event.team;
+  dribbleBall(ball, taker);
+  if (event.team === 'home') state.controlled = taker;
+  state.passTrail = null;
+  const label = event.restart === 'throwin' ? 'Throw-in' : event.restart === 'corner' ? 'Corner' : 'Goal kick';
+  announce(`${label} to ${event.team === 'home' ? 'Ember' : 'Tide'}.`);
+}
+
 /** Advance the match one fixed step while the ball is in play. */
 function stepPlay(dt) {
   state.clock += dt;
@@ -230,9 +269,13 @@ function stepPlay(dt) {
     }
     return;
   }
-  const scored = updateBall(state.ball, dt);
-  if (scored) {
-    onGoal(scored);
+  const result = updateBall(state.ball, dt);
+  if (result === 'home' || result === 'away') {
+    onGoal(result);
+    return;
+  }
+  if (result) {
+    doRestart(result);
     return;
   }
   if (state.ball.owner) dribbleBall(state.ball, state.ball.owner);

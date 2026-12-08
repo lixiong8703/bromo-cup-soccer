@@ -36,8 +36,10 @@ function stageCover(state, rnd) {
   state.controlled = carrier;
   state.controlled.stamina = 72;
   state.ball.owner = carrier;
-  state.ball.x = carrier.x + 24;
-  state.ball.y = carrier.y - 5;
+  // Ahead of the carrier, clear of the gold control ring and stamina arc, so
+  // the ball reads on its own even at contact-sheet size.
+  state.ball.x = carrier.x + 42;
+  state.ball.y = carrier.y - 8;
   state.passTrail = null;
   state.crowdExcite = false;
   state.netBulge = 0;
@@ -56,9 +58,10 @@ function stageGoal(state, rnd) {
   scorer.x = PITCH.x + PITCH.w - 150;
   scorer.y = PITCH.y + PITCH.h / 2 + 30;
   state.controlled = scorer;
-  // The ball has just crossed the right goal line, inside the mouth, into the net.
+  // The ball has just crossed the right goal line, inside the mouth, into the
+  // net — mid-net, clear of the outer mesh and the frame edge.
   state.ball.owner = null;
-  state.ball.x = PITCH.x + PITCH.w + 26;
+  state.ball.x = PITCH.x + PITCH.w + 14;
   state.ball.y = PITCH.y + PITCH.h / 2 - 12;
   state.ball.vx = 120;
   state.ball.vy = 0;

@@ -33,7 +33,7 @@ function drawStripes(ctx) {
   }
   // Dusk vignette: darker at the edges, warm light pooling in the middle.
   const glow = ctx.createRadialGradient(640, 420, 80, 640, 420, 720);
-  glow.addColorStop(0, 'rgba(255, 214, 130, 0.10)');
+  glow.addColorStop(0, 'rgba(255, 214, 130, 0.18)');
   glow.addColorStop(0.6, 'rgba(0, 0, 0, 0)');
   glow.addColorStop(1, 'rgba(10, 20, 40, 0.35)');
   ctx.fillStyle = glow;
@@ -98,7 +98,7 @@ function drawGoal(ctx, side, netBulge) {
   // Net box: from the goal line outward, away from the pitch.
   const netOuter = side === 0 ? goalX - GOAL.depth : goalX + GOAL.depth;
   const netLeft = Math.min(goalX, netOuter);
-  const bulge = netBulge * 14;
+  const bulge = netBulge * 22;
   ctx.fillStyle = 'rgba(245, 247, 240, 0.22)';
   ctx.fillRect(netLeft, cy - GOAL.mouth / 2, GOAL.depth, GOAL.mouth);
   ctx.strokeStyle = 'rgba(245,247,240,0.85)';
@@ -146,8 +146,19 @@ function drawStands(ctx, crowd, excited) {
   glow.addColorStop(1, 'rgba(255, 214, 130, 0)');
   ctx.fillStyle = glow;
   ctx.fillRect(0, 58, VIEW.width, 260);
+  // Floodlight heads on the roof: two bright fixtures so the dusk light reads
+  // as a memory point even in a small frame.
+  for (const fx of [90, VIEW.width - 90]) {
+    ctx.fillStyle = 'rgba(255, 230, 160, 0.9)';
+    ctx.fillRect(fx - 16, 62, 32, 8);
+    ctx.fillStyle = '#fff6d8';
+    ctx.beginPath();
+    ctx.arc(fx - 8, 66, 3.5, 0, Math.PI * 2);
+    ctx.arc(fx + 8, 66, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
   for (const dot of crowd) {
-    const lift = excited ? dot.jump * 10 : 0;
+    const lift = excited ? dot.jump * 16 : 0;
     ctx.fillStyle = dot.colour;
     ctx.beginPath();
     ctx.arc(dot.x, dot.y - lift, dot.r, 0, Math.PI * 2);

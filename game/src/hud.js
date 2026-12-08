@@ -53,7 +53,7 @@ export function drawScoreboard(ctx, state) {
     ctx.fillText(p.exhausted ? 'EXHAUSTED' : `No.${p.num}  •  X pass  •  C shoot`, 240, 48);
     // Shots tally, right of the score.
     ctx.textAlign = 'right';
-    ctx.fillText(`SHOTS  EMB ${state.shots.home} : ${state.shots.away} TID`, 1040, 16);
+    ctx.fillText(`SHOTS  EMB ${state.shots.home} : ${state.shots.away} TIDE`, 1040, 16);
     ctx.fillText('Shift sprint  •  Space tackle', 1040, 48);
     ctx.textAlign = 'left';
   }
@@ -174,7 +174,7 @@ export function drawTitle(ctx) {
 export function drawFullTime(ctx, state) {
   panel(ctx, 'FULL TIME', [
     `EMBER ${state.score.home}  —  ${state.score.away} TIDE`,
-    `Shots: EMB ${state.shots.home}  •  TID ${state.shots.away}`,
+    `Shots: EMB ${state.shots.home}  •  TIDE ${state.shots.away}`,
     state.score.home > state.score.away
       ? 'EMBER lift the Bromo Cup!'
       : state.score.away > state.score.home

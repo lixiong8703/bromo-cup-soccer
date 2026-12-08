@@ -126,6 +126,9 @@ export function tryTackle(tackler, ball) {
   tackler.tackleCooldown = 0.9;
   const carrier = ball.owner;
   ball.owner = null;
+  // A tackle counts as a touch: a ball that rolls out after it restarts to the
+  // other team, not to the side the carrier played for.
+  ball.lastTouch = tackler.team;
   ball.vx = tackler.faceX * 260 + (Math.random() - 0.5) * 120;
   ball.vy = tackler.faceY * 260 + (Math.random() - 0.5) * 120;
   carrier.x -= tackler.faceX * 6;
